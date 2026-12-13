@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+<title>Генеалогическое древо — Аккаунт</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f4efe6; color: #3b2a1a;
+    overflow: hidden;
+  }
+
+  /* ===== ОБЩИЕ КНОПКИ ===== */
+  .btn {
+    cursor: pointer;
+    border: 1px solid #7b4a1e;
+    background: #f3e3cc;
+    color: #4a2c0f;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    transition: background .15s;
+    display: inline-flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+    font-family: inherit;
+  }
+  .btn:hover { background: #e6cfa8; }
+  .btn.primary { background: #7b4a1e; color: #fffaf2; border-color: #5a3410; }
+  .btn.primary:hover { background: #5a3410; }
+  .btn.danger { border-color: #a33b1e; color: #7a2a12; background: #f6dcd2; }
+  .btn.danger:hover { background: #efc7b7; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ===== ЭКРАНЫ ===== */
+  .screen {
+    position: fixed; inset: 0;
+    display: none;
+    overflow: auto;
+  }
+  .screen.active { display: block; }
+
+  /* ===== ЭКРАН ВХОДА ===== */
+  #screen-auth {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(123,74,30,0.08) 1px, transparent 0) 0 0 / 24px 24px,
+      #f4efe6;
+  }
+  #screen-auth.active { display: flex; }
+
+  .auth-card {
+    background: #fffaf2;
+    border: 2px solid #7b4a1e;
+    border-radius: 16px;
+    padding: 32px 28px;
+    width: 380px;
+    max-width: 100%;
+    box-shadow: 0 12px 40px rgba(90,58,26,0.25);
+  }
+  .auth-card .auth-logo {
+    font-size: 40px; text-align: center; margin-bottom: 6px;
+  }
+  .auth-card h1 {
+    margin: 0 0 4px; font-size: 22px; color: #5a3a1a; text-align: center;
+  }
+  .auth-card .subtitle {
+    text-align: center; color: #8a6d4a; font-size: 13px; margin-bottom: 22px;
+  }
+  .auth-tabs {
+    display: flex; gap: 4px; margin-bottom: 18px;
+    background: #f0e4d4; border-radius: 10px; padding: 4px;
+  }
+  .auth-tabs button {
+    flex: 1; border: none; background: transparent; cursor: pointer;
+    padding: 8px; border-radius: 7px; font-size: 14px; color: #7a5a35;
+    font-weight: 600; transition: background .15s; font-family: inherit;
+  }
+  .auth-tabs button.active { background: #fffaf2; color: #4a2c0f; box-shadow: 0 1px 4px rgba(90,58,26,0.15); }
+
+  .auth-field { margin-bottom: 12px; }
+  .auth-field label { display: block; font-size: 13px; color: #6a4a2a; margin-bottom: 4px; }
+  .auth-field input {
+    width: 100%; padding: 10px 12px;
+    border: 1px solid #c4a67e; border-radius: 8px;
+    background: #fff; font-size: 14px; color: #3b2a1a; outline: none;
+    font-family: inherit;
+  }
+  .auth-field input:focus { border-color: #7b4a1e; box-shadow: 0 0 0 3px rgba(123,74,30,0.12); }
+
+  .auth-remember {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: #6a4a2a; margin: 4px 0 16px; cursor: pointer;
+  }
+  .auth-remember input { width: 16px; height: 16px; cursor: pointer; }
+
+  .auth-submit {
+    width: 100%; padding: 11px; font-size: 15px; font-weight: 700;
+    border-radius: 10px; border: 1px solid #5a3410;
+    background: #7b4a1e; color: #fffaf2; cursor: pointer;
+    transition: background .15s; font-family: inherit;
+  }
+  .auth-submit:hover { background: #5a3410; }
+  .auth-submit:disabled { opacity: 0.6; cursor: wait; }
+
+  .auth-error {
+    color: #a33b1e; font-size: 13px; text-align: center;
+    margin-top: 12px; min-height: 18px;
+  }
+  .auth-hint {
+    font-size: 11px; color: #9a7a55; text-align: center;
+    margin-top: 16px; line-height: 1.5;
+  }
+
+  /* ===== ЭКРАН СПИСКА ДРЕВ ===== */
+  #screen-list { background: #f4efe6; }
+  .list-header {
+    height: 60px; display: flex; align-items: center; gap: 12px;
+    padding: 0 20px; background: #fffaf2;
+    border-bottom: 1px solid #e0d2bd; position: sticky; top: 0; z-index: 10;
+    box-shadow: 0 2px 8px rgba(90,58,26,0.06);
+  }
+  .list-header .logo { font-size: 22px; }
+  .list-header h1 { margin: 0; font-size: 17px; color: #5a3a1a; font-weight: 700; }
+  .list-header .spacer { flex: 1; }
+  .user-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: #f3e3cc; border: 1px solid #c4a67e;
+    border-radius: 20px; padding: 5px 6px 5px 12px; font-size: 13px; color: #4a2c0f;
+  }
+  .user-chip .avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #7b4a1e; color: #fffaf2;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px;
+  }
+  .user-chip .logout {
+    border: none; background: transparent; cursor: pointer;
+    color: #7a2a12; font-size: 16px; padding: 4px 8px; border-radius: 50%;
+  }
+  .user-chip .logout:hover { background: rgba(163,59,30,0.12); }
+
+  .list-body { max-width: 900px; margin: 0 auto; padding: 24px 20px 80px; }
+  .list-title-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px; flex-wrap: wrap; gap: 12px;
+  }
+  .list-title-row h2 { margin: 0; font-size: 20px; color: #5a3a1a; }
+
+  .trees-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .tree-card {
+    background: #fffaf2; border: 2px solid #c4a67e;
+    border-radius: 12px; padding: 16px;
+    display: flex; flex-direction: column; gap: 8px;
+    transition: border-color .15s, box-shadow .15s, transform .1s;
+    cursor: pointer;
+  }
+  .tree-card:hover {
+    border-color: #7b4a1e;
+    box-shadow: 0 6px 20px rgba(90,58,26,0.15);
+    transform: translateY(-2px);
+  }
+  .tree-card .tree-icon { font-size: 26px; }
+  .tree-card .tree-name {
+    font-weight: 700; font-size: 16px; color: #4a2c0f;
+    word-break: break-word; line-height: 1.25;
+  }
+  .tree-card .tree-meta { font-size: 12px; color: #8a6d4a; line-height: 1.5; }
+  .tree-card .tree-actions {
+    display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap;
+  }
+  .tree-card .tree-actions .btn { padding: 5px 10px; font-size: 12px; }
+
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: #9a7a55;
+  }
+  .empty-state .big-icon { font-size: 56px; margin-bottom: 12px; opacity: 0.6; }
+  .empty-state h3 { margin: 0 0 8px; color: #7a5a35; font-size: 18px; }
+  .empty-state p { margin: 0 0 20px; font-size: 14px; }
+
+  /* ===== ЭКРАН РЕДАКТОРА ===== */
+  #screen-editor { background: #f4efe6; }
+
+  #header {
+    height: 56px; display: flex; align-items: center; gap: 10px;
+    padding: 0 14px;
+    background: linear-gradient(180deg, #fffaf2 0%, #f8f0e3 100%);
+    border-bottom: 1px solid #e0d2bd;
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    box-shadow: 0 2px 8px rgba(90,58,26,0.08);
+  }
+  #header .back-btn {
+    cursor: pointer; border: none; background: transparent;
+    color: #4a2c0f; font-size: 20px; padding: 4px 8px; border-radius: 8px;
+  }
+  #header .back-btn:hover { background: #f3e3cc; }
+  #header .tree-title {
+    font-size: 16px; color: #5a3a1a; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: 180px;
+  }
+  #header .spacer { flex: 1; }
+
+  .hbtn {
+    cursor: pointer; border: 1px solid #7b4a1e; background: #f3e3cc;
+    color: #4a2c0f; border-radius: 8px; padding: 7px 12px; font-size: 13px;
+    transition: background .15s; display: inline-flex; align-items: center; gap: 5px;
+    white-space: nowrap; font-family: inherit;
+  }
+  .hbtn:hover { background: #e6cfa8; }
+  .hbtn.danger { border-color: #a33b1e; color: #7a2a12; background: #f6dcd2; }
+  .hbtn.danger:hover { background: #efc7b7; }
+
+  #zoom-box {
+    display: flex; align-items: center; gap: 4px;
+    background: #fffaf2; border: 1px solid #c4a67e; border-radius: 8px; padding: 2px 4px;
+  }
+  #zoom-box button {
+    cursor: pointer; width: 28px; height: 28px; border: none; background: transparent;
+    color: #4a2c0f; font-size: 18px; line-height: 1; border-radius: 6px;
+  }
+  #zoom-box button:hover { background: #f3e3cc; }
+  #zoom-label {
+    font-size: 12px; color: #6a4a2a; min-width: 42px; text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #viewport {
+    position: fixed; top: 56px; left: 0; right: 0; bottom: 0; overflow: hidden;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(123,74,30,0.08) 1px, transparent 0) 0 0 / 24px 24px,
+      #f4efe6;
+    cursor: grab; touch-action: none;
+  }
+  #viewport.dragging { cursor: grabbing; }
+  #stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; will-change: transform; }
+  svg#lines { position: absolute; top: 0; left: 0; overflow: visible; pointer-events: none; }
+  #lines path {
+    fill: none; stroke: #7b4a1e; stroke-width: 3;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  .node {
+    position: absolute; width: 190px; background: #fffaf2;
+    border: 2px solid #7b4a1e; border-radius: 10px; padding: 10px 10px 8px;
+    box-shadow: 0 3px 8px rgba(90,58,26,0.18); font-size: 13px;
+    transition: box-shadow .15s;
+  }
+  .node:hover { box-shadow: 0 5px 14px rgba(90,58,26,0.3); }
+
+  .node .photo-wrap {
+    width: 100%; height: 120px; border-radius: 8px; overflow: hidden;
+    background: #f0e4d4; border: 1px dashed #c4a67e;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 8px; position: relative; cursor: pointer;
+  }
+  .node .photo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .node .photo-wrap .photo-placeholder {
+    width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: center;
+    user-select: none; overflow: hidden;
+  }
+  .node .photo-wrap .photo-placeholder svg { width: 100%; height: 100%; display: block; opacity: 0.55; }
+  .node .photo-wrap .photo-remove {
+    position: absolute; top: 4px; right: 4px; width: 22px; height: 22px;
+    border-radius: 50%; border: none; background: rgba(90,58,26,0.85);
+    color: #fff; font-size: 14px; line-height: 1; cursor: pointer;
+    display: none; align-items: center; justify-content: center; padding: 0;
+  }
+  .node .photo-wrap:hover .photo-remove.has-photo { display: flex; }
+
+  .node .name { font-weight: 700; font-size: 15px; color: #4a2c0f; margin-bottom: 3px; word-wrap: break-word; }
+  .node .role { color: #7a5a35; font-style: italic; margin-bottom: 2px; }
+  .node .years { color: #9a7a55; font-size: 12px; margin-bottom: 8px; }
+  .node .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .node button {
+    cursor: pointer; border: 1px solid #7b4a1e; background: #f3e3cc;
+    color: #4a2c0f; border-radius: 6px; padding: 3px 8px; font-size: 12px;
+    transition: background .15s; font-family: inherit;
+  }
+  .node button:hover { background: #e6cfa8; }
+  .node button.plus { font-weight: 700; font-size: 14px; padding: 2px 10px; }
+
+  #hint {
+    position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+    background: rgba(90,58,26,0.88); color: #fffaf2; font-size: 12px;
+    padding: 7px 14px; border-radius: 20px; z-index: 90;
+    pointer-events: none; opacity: 0.95; max-width: 92vw; text-align: center;
+    transition: opacity .4s;
+  }
+  #hint.hide { opacity: 0; }
+
+  #status {
+    position: fixed; top: 64px; right: 14px;
+    background: rgba(90,58,26,0.9); color: #fffaf2; font-size: 12px;
+    padding: 6px 12px; border-radius: 8px; z-index: 95;
+    opacity: 0; transition: opacity .25s; pointer-events: none;
+  }
+  #status.show { opacity: 1; }
+
+  /* ===== МОДАЛКА ===== */
+  #modal-bg {
+    position: fixed; inset: 0; background: rgba(40,25,10,0.45);
+    display: none; align-items: center; justify-content: center;
+    z-index: 200; padding: 16px;
+  }
+  #modal-bg.show { display: flex; }
+  #modal {
+    background: #fffaf2; border: 2px solid #7b4a1e; border-radius: 12px;
+    padding: 22px 24px; width: 340px; max-width: 100%; max-height: 90vh;
+    overflow-y: auto; box-shadow: 0 10px 30px rgba(40,25,10,0.4);
+  }
+  #modal h2 { margin: 0 0 14px; font-size: 18px; color: #5a3a1a; }
+  #modal label { display: block; font-size: 13px; color: #6a4a2a; margin: 10px 0 3px; }
+  #modal input[type="text"] {
+    width: 100%; padding: 7px 9px; border: 1px solid #c4a67e; border-radius: 6px;
+    background: #fff; font-size: 14px; color: #3b2a1a; outline: none; font-family: inherit;
+  }
+  #modal input[type="text"]:focus { border-color: #7b4a1e; }
+
+  .modal-photo-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .modal-photo-preview {
+    width: 70px; height: 70px; border-radius: 8px; border: 1px dashed #c4a67e;
+    background: #f0e4d4; overflow: hidden; display: flex;
+    align-items: flex-end; justify-content: center; flex-shrink: 0; position: relative;
+  }
+  .modal-photo-preview.paste-active { border-color: #e8a14d; box-shadow: 0 0 0 3px rgba(232,161,77,0.35); }
+  .modal-photo-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .modal-photo-preview svg { width: 100%; height: 100%; display: block; opacity: 0.55; }
+  .modal-photo-btns { display: flex; flex-direction: column; gap: 6px; }
+  .modal-photo-btns button {
+    cursor: pointer; border: 1px solid #7b4a1e; background: #f3e3cc;
+    color: #4a2c0f; border-radius: 6px; padding: 5px 10px; font-size: 12px;
+    transition: background .15s; font-family: inherit;
+  }
+  .modal-photo-btns button:hover { background: #e6cfa8; }
+  .modal-photo-btns button.paste-btn { background: #e8a14d; color: #3b2a1a; font-weight: 600; }
+  .modal-photo-btns button.paste-btn:hover { background: #d8903a; }
+
+  #modal .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  #modal .actions button {
+    cursor: pointer; border-radius: 6px; padding: 7px 16px;
+    font-size: 14px; border: 1px solid #7b4a1e; font-family: inherit;
+  }
+  #modal .actions .save { background: #7b4a1e; color: #fffaf2; }
+  #modal .actions .save:hover { background: #5a3410; }
+  #modal .actions .cancel { background: #f3e3cc; color: #4a2c0f; }
+  #modal .actions .cancel:hover { background: #e6cfa8; }
+
+  /* ===== КОНТЕКСТНОЕ МЕНЮ ===== */
+  #ctx-menu {
+    position: fixed; background: #fffaf2; border: 1px solid #7b4a1e;
+    border-radius: 8px; box-shadow: 0 8px 24px rgba(40,25,10,0.25);
+    z-index: 300; display: none; padding: 4px; min-width: 200px;
+  }
+  #ctx-menu.show { display: block; }
+  #ctx-menu button {
+    display: block; width: 100%; text-align: left; border: none;
+    background: transparent; color: #4a2c0f; border-radius: 6px;
+    padding: 8px 10px; font-size: 13px; cursor: pointer; white-space: nowrap;
+    font-family: inherit;
+  }
+  #ctx-menu button:hover { background: #f3e3cc; }
+  #ctx-menu .ctx-hint { font-size: 11px; color: #9a7a55; padding: 4px 10px 6px; }
+
+  /* ===== ОВЕРЛЕЙ ВСТАВКИ ===== */
+  #paste-overlay {
+    position: fixed; inset: 0; background: rgba(40,25,10,0.55);
+    display: none; align-items: center; justify-content: center;
+    z-index: 400; padding: 16px;
+  }
+  #paste-overlay.show { display: flex; }
+  #paste-overlay .paste-card {
+    background: #fffaf2; border: 2px solid #7b4a1e; border-radius: 12px;
+    padding: 22px 24px; width: 360px; max-width: 100%;
+    box-shadow: 0 10px 30px rgba(40,25,10,0.4); text-align: center;
+  }
+  #paste-overlay h3 { margin: 0 0 8px; font-size: 17px; color: #5a3a1a; }
+  #paste-overlay p { margin: 0 0 16px; font-size: 13px; color: #7a5a35; line-height: 1.5; }
+  #paste-overlay .paste-area {
+    width: 100%; min-height: 100px; border: 2px dashed #c4a67e; border-radius: 10px;
+    background: #f8f0e3; display: flex; align-items: center; justify-content: center;
+    color: #b08d62; font-size: 13px; padding: 12px; word-break: break-word; user-select: none;
+  }
+  #paste-overlay .paste-area.paste-active { border-color: #e8a14d; background: #fdf3e3; }
+  #paste-overlay .paste-area img { max-width: 100%; max-height: 180px; border-radius: 8px; }
+  #paste-overlay .paste-actions { display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
+  #paste-overlay .paste-actions button {
+    cursor: pointer; border-radius: 6px; padding: 8px 18px;
+    font-size: 14px; border: 1px solid #7b4a1e; font-family: inherit;
+  }
+  #paste-overlay .paste-actions .cancel { background: #f3e3cc; color: #4a2c0f; }
+  #paste-overlay .paste-actions .cancel:hover { background: #e6cfa8; }
+
+  /* ===== АДАПТАЦИЯ ===== */
+  @media (max-width: 640px) {
+    #header { padding: 0 8px; gap: 6px; }
+    #header .tree-title { font-size: 13px; max-width: 110px; }
+    .hbtn { padding: 6px 9px; font-size: 12px; }
+    .hbtn .txt { display: none; }
+    .hbtn .ico { font-size: 15px; }
+    #zoom-label { min-width: 36px; font-size: 11px; }
+    .list-header { padding: 0 12px; gap: 8px; }
+    .list-header h1 { font-size: 15px; }
+    .trees-grid { grid-template-columns: 1fr; }
+    .auth-card { padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= ЭКРАН ВХОДА ================= -->
+<div class="screen active" id="screen-auth">
+  <div class="auth-card">
+    <div class="auth-logo">🌳</div>
+    <h1>Генеалогическое древо</h1>
+    <div class="subtitle">Войдите, чтобы открыть свои древа</div>
+
+    <div class="auth-tabs">
+      <button id="tab-login" class="active">Вход</button>
+      <button id="tab-register">Регистрация</button>
+    </div>
+
+    <div class="auth-field">
+      <label>Логин</label>
+      <input id="auth-login" type="text" autocomplete="username" placeholder="например, ivan">
+    </div>
+    <div class="auth-field">
+      <label>Пароль</label>
+      <input id="auth-password" type="password" autocomplete="current-password" placeholder="минимум 4 символа">
+    </div>
+    <label class="auth-remember">
+      <input id="auth-remember" type="checkbox" checked>
+      Запомнить меня на этом устройстве
+    </label>
+
+    <button class="auth-submit" id="auth-submit">Войти</button>
+    <div class="auth-error" id="auth-error"></div>
+
+    <div class="auth-hint">
+      Данные хранятся только в этом браузере.<br>
+      Пароль хешируется (SHA-256 + соль) и не передаётся в интернет.
+    </div>
+  </div>
+</div>
+
+<!-- ================= ЭКРАН СПИСКА ДРЕВ ================= -->
+<div class="screen" id="screen-list">
+  <div class="list-header">
+    <span class="logo">🌳</span>
+    <h1>Мои древа</h1>
+    <span class="spacer"></span>
+    <div class="user-chip" id="user-chip">
+      <span class="avatar" id="user-avatar">?</span>
+      <span id="user-login">—</span>
+      <button class="logout" id="btn-logout" title="Выйти">⎋</button>
+    </div>
+  </div>
+
+  <div class="list-body">
+    <div class="list-title-row">
+      <h2>Список древ</h2>
+      <button class="btn primary" id="btn-new-tree">➕ Создать древо</button>
+    </div>
+    <div id="trees-container"></div>
+  </div>
+</div>
+
+<!-- ================= ЭКРАН РЕДАКТОРА ================= -->
+<div class="screen" id="screen-editor">
+  <header id="header">
+    <button class="back-btn" id="btn-back" title="К моим древам">←</button>
+    <span id="tree-title-display" class="tree-title">Древо</span>
+    <span class="spacer"></span>
+
+    <div id="zoom-box">
+      <button id="zoom-out" title="Уменьшить">−</button>
+      <span id="zoom-label">100%</span>
+      <button id="zoom-in" title="Увеличить">+</button>
+    </div>
+
+    <button class="hbtn" id="btn-fit" title="Показать всё"><span class="ico">⛶</span><span class="txt"> Вписать</span></button>
+    <button class="hbtn" id="btn-export" title="Экспорт JSON"><span class="ico">⬇️</span><span class="txt"> Экспорт</span></button>
+    <button class="hbtn" id="btn-import" title="Импорт JSON"><span class="ico">⬆️</span><span class="txt"> Импорт</span></button>
+    <button class="hbtn danger" id="btn-delete-tree" title="Удалить древо"><span class="ico">🗑️</span><span class="txt"> Удалить</span></button>
+  </header>
+
+  <div id="viewport">
+    <div id="stage">
+      <svg id="lines"></svg>
+    </div>
+  </div>
+
+  <div id="status"></div>
+  <div id="hint">Колёсико / пинч — масштаб · Перетаскивание — перемещение · «+» — родители · Вставка фото: Ctrl+V</div>
+</div>
+
+<input type="file" id="file-input" accept="image/*" style="display:none">
+<input type="file" id="import-input" accept="application/json,.json" style="display:none">
+
+<!-- МОДАЛКА РЕДАКТИРОВАНИЯ -->
+<div id="modal-bg">
+  <div id="modal">
+    <h2>Изменить данные</h2>
+    <label>Фотография</label>
+    <div class="modal-photo-row">
+      <div class="modal-photo-preview" id="modal-photo-preview"></div>
+      <div class="modal-photo-btns">
+        <button type="button" id="btn-pick-photo">Выбрать файл</button>
+        <button type="button" id="btn-paste-photo" class="paste-btn">📋 Вставить из буфера</button>
+        <button type="button" id="btn-clear-photo">Удалить фото</button>
+      </div>
+    </div>
+    <label>Имя</label>
+    <input id="inp-name" type="text" placeholder="Например, Иван Иванов">
+    <label>Кем является</label>
+    <input id="inp-role" type="text" placeholder="Например, отец / мать / дед">
+    <label>Годы жизни</label>
+    <input id="inp-years" type="text" placeholder="Например, 1950–2020">
+    <div class="actions">
+      <button class="cancel" id="btn-cancel">Отмена</button>
+      <button class="save" id="btn-save">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- КОНТЕКСТНОЕ МЕНЮ -->
+<div id="ctx-menu">
+  <button data-action="paste">📋 Вставить фото из буфера</button>
+  <button data-action="pick">🖼️ Выбрать файл</button>
+  <div class="ctx-hint" id="ctx-hint">Ctrl+V тоже работает</div>
+</div>
+
+<!-- ОВЕРЛЕЙ ВСТАВКИ -->
+<div id="paste-overlay">
+  <div class="paste-card">
+    <h3>Вставьте фотографию</h3>
+    <p>Нажмите <b>Ctrl+V</b> (или <b>Cmd+V</b> на Mac), чтобы вставить фото из буфера обмена.</p>
+    <div class="paste-area" id="paste-area" tabindex="0">Нажмите сюда и вставьте фото (Ctrl+V)</div>
+    <div class="paste-actions">
+      <button class="cancel" id="btn-paste-cancel">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= КОНСТАНТЫ ================= */
+const SILHOUETTE_SVG = `
+<svg viewBox="0 0 64 64" preserveAspectRatio="xMidYMax meet"
+     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <circle cx="32" cy="18" r="13" fill="#b08d62"/>
+  <path d="M4 64 C4 44 16 35 32 35 C48 35 60 44 60 64 Z" fill="#b08d62"/>
+</svg>`;
+
+const NODE_W = 190;
+const NODE_H_BASE = 110;
+const PHOTO_H = 120;
+const GAP_X = 40;
+const GAP_Y = 130;
+
+/* Ключи localStorage */
+const LS_USERS = 'ft:users';
+const LS_SESSION = 'ft:session';
+const LS_TREES_PREFIX = 'ft:trees:';   // + login
+const LS_VIEW_PREFIX = 'ft:view:';     // + treeId
+
+/* ================= АККАУНТЫ ================= */
+let currentUser = null;   // { login, salt }
+
+function getUsers() {
+  try { return JSON.parse(localStorage.getItem(LS_USERS) || '{}'); }
+  catch (e) { return {}; }
+}
+function saveUsers(users) {
+  localStorage.setItem(LS_USERS, JSON.stringify(users));
+}
+function getSession() {
+  try { return JSON.parse(localStorage.getItem(LS_SESSION) || 'null'); }
+  catch (e) { return null; }
+}
+function setSession(login) {
+  localStorage.setItem(LS_SESSION, JSON.stringify({ login, ts: Date.now() }));
+}
+function clearSession() {
+  localStorage.removeItem(LS_SESSION);
+}
+
+/* Хеширование пароля через Web Crypto (SHA-256 + соль) */
+async function hashPassword(password, salt) {
+  const enc = new TextEncoder();
+  const data = enc.encode(salt + ':' + password);
+  const buf = await crypto.subtle.digest('SHA-256', data);
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function genSalt() {
+  const arr = new Uint8Array(16);
+  crypto.getRandomValues(arr);
+  return [...arr].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function validateLogin(login) {
+  if (!login || login.length < 3) return 'Логин должен быть не короче 3 символов';
+  if (!/^[a-zA-Z0-9_.-]+$/.test(login)) return 'Логин: только латиница, цифры, _ . -';
+  return null;
+}
+function validatePassword(pwd) {
+  if (!pwd || pwd.length < 4) return 'Пароль должен быть не короче 4 символов';
+  return null;
+}
+
+/* ================= ДАННЫЕ ДРЕВ ================= */
+function treesKey(login) { return LS_TREES_PREFIX + login; }
+function getTrees(login) {
+  try { return JSON.parse(localStorage.getItem(treesKey(login)) || '[]'); }
+  catch (e) { return []; }
+}
+function saveTrees(login, trees) {
+  localStorage.setItem(treesKey(login), JSON.stringify(trees));
+}
+
+/* ================= УТИЛИТЫ UI ================= */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+let statusTimer = null;
+function showStatus(text) {
+  const el = document.getElementById('status');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => el.classList.remove('show'), 1600);
+}
+let hintTimer = null;
+function hideHint() {
+  const h = document.getElementById('hint');
+  if (h) h.classList.add('hide');
+  clearTimeout(hintTimer);
+}
+
+/* ================= ЭКРАН ВХОДА ================= */
+let authMode = 'login'; // 'login' | 'register'
+
+document.getElementById('tab-login').addEventListener('click', () => setAuthMode('login'));
+document.getElementById('tab-register').addEventListener('click', () => setAuthMode('register'));
+
+function setAuthMode(mode) {
+  authMode = mode;
+  document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+  document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+  document.getElementById('auth-submit').textContent = mode === 'login' ? 'Войти' : 'Зарегистрироваться';
+  document.getElementById('auth-error').textContent = '';
+  document.getElementById('auth-password').setAttribute(
+    'autocomplete', mode === 'login' ? 'current-password' : 'new-password'
+  );
+}
+
+document.getElementById('auth-submit').addEventListener('click', doAuth);
+document.getElementById('auth-login').addEventListener('keydown', e => { if (e.key === 'Enter') doAuth(); });
+document.getElementById('auth-password').addEventListener('keydown', e => { if (e.key === 'Enter') doAuth(); });
+
+async function doAuth() {
+  const loginRaw = document.getElementById('auth-login').value.trim();
+  const pwd = document.getElementById('auth-password').value;
+  const remember = document.getElementById('auth-remember').checked;
+  const errEl = document.getElementById('auth-error');
+  errEl.textContent = '';
+
+  const login = loginRaw.toLowerCase();
+  const errL = validateLogin(login);
+  const errP = validatePassword(pwd);
+  if (errL) { errEl.textContent = errL; return; }
+  if (errP) { errEl.textContent = errP; return; }
+
+  const btn = document.getElementById('auth-submit');
+  btn.disabled = true;
+
+  try {
+    const users = getUsers();
+    if (authMode === 'register') {
+      if (users[login]) {
+        errEl.textContent = 'Пользователь с таким логином уже существует';
+        return;
+      }
+      const salt = genSalt();
+      const hash = await hashPassword(pwd, salt);
+      users[login] = { login, salt, hash, created: Date.now() };
+      saveUsers(users);
+      // создаём пустой список древ
+      saveTrees(login, []);
+      // вход
+      loginAs(login, remember);
+    } else {
+      const u = users[login];
+      if (!u) {
+        errEl.textContent = 'Неверный логин или пароль';
+        return;
+      }
+      const hash = await hashPassword(pwd, u.salt);
+      if (hash !== u.hash) {
+        errEl.textContent = 'Неверный логин или пароль';
+        return;
+      }
+      loginAs(login, remember);
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function loginAs(login, remember) {
+  currentUser = { login };
+  if (remember) setSession(login);
+  else clearSession();
+
+  document.getElementById('auth-login').value = '';
+  document.getElementById('auth-password').value = '';
+  document.getElementById('auth-error').textContent = '';
+
+  document.getElementById('user-login').textContent = login;
+  document.getElementById('user-avatar').textContent = login[0].toUpperCase();
+  showScreen('screen-list');
+  renderTreeList();
+}
+
+function logout() {
+  currentUser = null;
+  clearSession();
+  showScreen('screen-auth');
+  setAuthMode('login');
+  document.getElementById('auth-login').focus();
+}
+
+document.getElementById('btn-logout').addEventListener('click', () => {
+  if (confirm('Выйти из аккаунта?')) logout();
+});
+
+/* ================= СПИСОК ДРЕВ ================= */
+function renderTreeList() {
+  if (!currentUser) return;
+  const trees = getTrees(currentUser.login);
+  const container = document.getElementById('trees-container');
+  container.innerHTML = '';
+
+  if (trees.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="big-icon">🌳</div>
+        <h3>Пока нет ни одного древа</h3>
+        <p>Создайте первое, чтобы начать строить генеалогию.</p>
+        <button class="btn primary" id="btn-empty-create">➕ Создать древо</button>
+      </div>
+    `;
+    document.getElementById('btn-empty-create').addEventListener('click', createNewTree);
+    return;
+  }
+
+  const grid = document.createElement('div');
+  grid.className = 'trees-grid';
+
+  // Сортируем по дате изменения (свежие — первыми)
+  const sorted = trees.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
+
+  for (const tree of sorted) {
+    const card = document.createElement('div');
+    card.className = 'tree-card';
+    const count = tree.data && tree.data.nodes ? tree.data.nodes.length : 0;
+    const date = new Date(tree.updated || tree.created || Date.now());
+    const dateStr = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })
+      + ' ' + date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
+    card.innerHTML = `
+      <div class="tree-icon">🌳</div>
+      <div class="tree-name">${escapeHtml(tree.name)}</div>
+      <div class="tree-meta">
+        Персон: ${count}<br>
+        Изменено: ${dateStr}
+      </div>
+      <div class="tree-actions">
+        <button class="btn primary" data-act="open" data-id="${tree.id}">Открыть</button>
+        <button class="btn" data-act="rename" data-id="${tree.id}">✏️</button>
+        <button class="btn" data-act="export" data-id="${tree.id}">⬇️</button>
+        <button class="btn danger" data-act="delete" data-id="${tree.id}">🗑️</button>
+      </div>
+    `;
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      openTree(tree.id);
+    });
+    card.querySelector('[data-act="open"]').addEventListener('click', (e) => {
+      e.stopPropagation(); openTree(tree.id);
+    });
+    card.querySelector('[data-act="rename"]').addEventListener('click', (e) => {
+      e.stopPropagation(); renameTree(tree.id);
+    });
+    card.querySelector('[data-act="export"]').addEventListener('click', (e) => {
+      e.stopPropagation(); exportTree(tree.id);
+    });
+    card.querySelector('[data-act="delete"]').addEventListener('click', (e) => {
+      e.stopPropagation(); deleteTree(tree.id);
+    });
+    grid.appendChild(card);
+  }
+  container.appendChild(grid);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+document.getElementById('btn-new-tree').addEventListener('click', createNewTree);
+
+function createNewTree() {
+  if (!currentUser) return;
+  const name = prompt('Название древа:', 'Моё древо');
+  if (name === null) return;
+  const trimmed = name.trim() || 'Моё древо';
+  const trees = getTrees(currentUser.login);
+  const id = 't' + Date.now() + Math.random().toString(36).slice(2, 7);
+  const tree = {
+    id, name: trimmed,
+    created: Date.now(), updated: Date.now(),
+    data: newEmptyData()
+  };
+  trees.push(tree);
+  saveTrees(currentUser.login, trees);
+  openTree(id);
+}
+
+function newEmptyData() {
+  // Корень "Я"
+  return {
+    version: 1,
+    nextId: 2,
+    rootId: 1,
+    nodes: [{ id: 1, name: 'Я', role: 'пробанд', years: '', photo: null, parents: [] }]
+  };
+}
+
+function renameTree(id) {
+  const trees = getTrees(currentUser.login);
+  const t = trees.find(x => x.id === id);
+  if (!t) return;
+  const name = prompt('Новое название:', t.name);
+  if (name === null) return;
+  t.name = name.trim() || t.name;
+  t.updated = Date.now();
+  saveTrees(currentUser.login, trees);
+  renderTreeList();
+}
+
+function deleteTree(id) {
+  const trees = getTrees(currentUser.login);
+  const t = trees.find(x => x.id === id);
+  if (!t) return;
+  if (!confirm(`Удалить древо «${t.name}»? Действие необратимо.`)) return;
+  const idx = trees.indexOf(t);
+  trees.splice(idx, 1);
+  saveTrees(currentUser.login, trees);
+  // чистим view
+  localStorage.removeItem(LS_VIEW_PREFIX + id);
+  renderTreeList();
+}
+
+function exportTree(id) {
+  const trees = getTrees(currentUser.login);
+  const t = trees.find(x => x.id === id);
+  if (!t) return;
+  const blob = new Blob([JSON.stringify(t.data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `tree-${t.name.replace(/[^\wа-яА-Я-]+/g, '_')}-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ================= РЕДАКТОР ДРЕВА ================= */
+let currentTreeId = null;
+let currentTreeName = '';
+
+// Модель текущего древа
+let nextId = 1;
+let root = null;
+let nodes = new Map();
+
+function openTree(id) {
+  const trees = getTrees(currentUser.login);
+  const t = trees.find(x => x.id === id);
+  if (!t) { alert('Древо не найдено'); renderTreeList(); return; }
+  currentTreeId = id;
+  currentTreeName = t.name;
+  document.getElementById('tree-title-display').textContent = t.name;
+
+  // Загружаем данные
+  const data = t.data || newEmptyData();
+  loadTreeData(data);
+
+  // Загружаем вид
+  if (!loadView(id)) {
+    // отложим fitToView после рендера
+    setTimeout(() => { render(); fitToView(); }, 0);
+  }
+
+  showScreen('screen-editor');
+  render();
+  setTimeout(() => { applyView(); }, 0);
+
+  const h = document.getElementById('hint');
+  h.classList.remove('hide');
+  hideHint();
+  hintTimer = setTimeout(() => h.classList.add('hide'), 8000);
+}
+
+function loadTreeData(data) {
+  nodes = new Map();
+  for (const raw of data.nodes) {
+    nodes.set(raw.id, {
+      id: raw.id,
+      name: raw.name || 'Без имени',
+      role: raw.role || '',
+      years: raw.years || '',
+      photo: raw.photo || null,
+      x: null, y: null,
+      parents: Array.isArray(raw.parents) ? raw.parents.slice() : []
+    });
+  }
+  root = nodes.get(data.rootId) || [...nodes.values()].find(n => n.parents.length === 0) || [...nodes.values()][0];
+  nextId = Math.max(data.nextId || 0, ...[...nodes.keys()].map(k => k + 1), 1);
+}
+
+function saveCurrentTree() {
+  if (!currentUser || !currentTreeId) return;
+  const trees = getTrees(currentUser.login);
+  const t = trees.find(x => x.id === currentTreeId);
+  if (!t) return;
+  t.data = serializeTree();
+  t.updated = Date.now();
+  saveTrees(currentUser.login, trees);
+}
+
+function serializeTree() {
+  return {
+    version: 1,
+    nextId,
+    rootId: root ? root.id : null,
+    nodes: [...nodes.values()].map(n => ({
+      id: n.id, name: n.name, role: n.role, years: n.years,
+      photo: n.photo, parents: n.parents.slice()
+    }))
+  };
+}
+
+document.getElementById('btn-back').addEventListener('click', () => {
+  saveCurrentTree();
+  saveView(currentTreeId);
+  currentTreeId = null;
+  showScreen('screen-list');
+  renderTreeList();
+});
+
+document.getElementById('btn-delete-tree').addEventListener('click', () => {
+  if (!currentTreeId) return;
+  const id = currentTreeId;
+  if (!confirm(`Удалить древо «${currentTreeName}»?`)) return;
+  const trees = getTrees(currentUser.login);
+  const idx = trees.findIndex(x => x.id === id);
+  if (idx >= 0) trees.splice(idx, 1);
+  saveTrees(currentUser.login, trees);
+  localStorage.removeItem(LS_VIEW_PREFIX + id);
+  currentTreeId = null;
+  showScreen('screen-list');
+  renderTreeList();
+});
+
+/* ================= МАСШТАБ/ПАН ================= */
+let view = { scale: 1, tx: 0, ty: 0 };
+const MIN_SCALE = 0.2;
+const MAX_SCALE = 3;
+
+function applyView() {
+  const stage = document.getElementById('stage');
+  if (!stage) return;
+  stage.style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.scale})`;
+  document.getElementById('zoom-label').textContent = Math.round(view.scale * 100) + '%';
+}
+function saveView(treeId) {
+  if (!treeId) return;
+  try { localStorage.setItem(LS_VIEW_PREFIX + treeId, JSON.stringify(view)); } catch (e) {}
+}
+function loadView(treeId) {
+  try {
+    const raw = localStorage.getItem(LS_VIEW_PREFIX + treeId);
+    if (!raw) return false;
+    const v = JSON.parse(raw);
+    if (v && typeof v.scale === 'number') {
+      view = {
+        scale: Math.min(MAX_SCALE, Math.max(MIN_SCALE, v.scale)),
+        tx: v.tx || 0, ty: v.ty || 0
+      };
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+function fitToView() {
+  const viewport = document.getElementById('viewport');
+  if (!viewport || !nodes.size) return;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const n of nodes.values()) {
+    const h = NODE_H_BASE + PHOTO_H;
+    minX = Math.min(minX, n.x - NODE_W / 2);
+    maxX = Math.max(maxX, n.x + NODE_W / 2);
+    minY = Math.min(minY, n.y);
+    maxY = Math.max(maxY, n.y + h);
+  }
+  const pad = 40;
+  const bw = maxX - minX + pad * 2;
+  const bh = maxY - minY + pad * 2;
+  const vw = viewport.clientWidth;
+  const vh = viewport.clientHeight;
+  const scale = Math.min(vw / bw, vh / bh, 1.5);
+  const s = Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  view.scale = s;
+  view.tx = vw / 2 - cx * s;
+  view.ty = vh / 2 - cy * s;
+  applyView();
+  if (currentTreeId) saveView(currentTreeId);
+}
+function zoomAt(clientX, clientY, factor) {
+  const viewport = document.getElementById('viewport');
+  const rect = viewport.getBoundingClientRect();
+  const px = clientX - rect.left;
+  const py = clientY - rect.top;
+  const sx = (px - view.tx) / view.scale;
+  const sy = (py - view.ty) / view.scale;
+  let newScale = view.scale * factor;
+  newScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, newScale));
+  view.tx = px - sx * newScale;
+  view.ty = py - sy * newScale;
+  view.scale = newScale;
+  applyView();
+  if (currentTreeId) saveView(currentTreeId);
+}
+
+/* Кнопки зума и панорамирование — вешаем после загрузки DOM */
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('zoom-in').addEventListener('click', () => {
+    const r = document.getElementById('viewport').getBoundingClientRect();
+    zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1.2);
+  });
+  document.getElementById('zoom-out').addEventListener('click', () => {
+    const r = document.getElementById('viewport').getBoundingClientRect();
+    zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1 / 1.2);
+  });
+  document.getElementById('btn-fit').addEventListener('click', () => {
+    fitToView();
+    saveCurrentTree();
+  });
+
+  const viewport = document.getElementById('viewport');
+
+  viewport.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+    zoomAt(e.clientX, e.clientY, factor);
+  }, { passive: false });
+
+  let isDragging = false;
+  let dragStart = null;
+  viewport.addEventListener('mousedown', (e) => {
+    if (e.target.closest('.node')) return;
+    if (e.button !== 0) return;
+    isDragging = true;
+    viewport.classList.add('dragging');
+    dragStart = { x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty };
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    view.tx = dragStart.tx + (e.clientX - dragStart.x);
+    view.ty = dragStart.ty + (e.clientY - dragStart.y);
+    applyView();
+  });
+  window.addEventListener('mouseup', () => {
+    if (isDragging) {
+      isDragging = false;
+      viewport.classList.remove('dragging');
+      if (currentTreeId) saveView(currentTreeId);
+    }
+  });
+
+  let pointers = new Map();
+  let gestureStart = null;
+  viewport.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.node')) return;
+    if (e.pointerType === 'mouse') return;
+    viewport.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      gestureStart = { mode: 'pan', x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty };
+    } else if (pointers.size === 2) {
+      const pts = [...pointers.values()];
+      gestureStart = {
+        mode: 'pinch',
+        dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+        cx: (pts[0].x + pts[1].x) / 2, cy: (pts[0].y + pts[1].y) / 2,
+        scale: view.scale, tx: view.tx, ty: view.ty
+      };
+    }
+  });
+  viewport.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!gestureStart) return;
+    if (gestureStart.mode === 'pan' && pointers.size === 1) {
+      view.tx = gestureStart.tx + (e.clientX - gestureStart.x);
+      view.ty = gestureStart.ty + (e.clientY - gestureStart.y);
+      applyView();
+    } else if (gestureStart.mode === 'pinch' && pointers.size === 2) {
+      const pts = [...pointers.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const cx = (pts[0].x + pts[1].x) / 2, cy = (pts[0].y + pts[1].y) / 2;
+      const factor = dist / gestureStart.dist;
+      let newScale = gestureStart.scale * factor;
+      newScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, newScale));
+      const rect = viewport.getBoundingClientRect();
+      const px = gestureStart.cx - rect.left, py = gestureStart.cy - rect.top;
+      const sx = (px - gestureStart.tx) / gestureStart.scale;
+      const sy = (py - gestureStart.ty) / gestureStart.scale;
+      view.scale = newScale;
+      view.tx = (cx - rect.left) - sx * newScale;
+      view.ty = (cy - rect.top) - sy * newScale;
+      applyView();
+    }
+  });
+  function endPointer(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) {
+      if (pointers.size === 1) {
+        const p = [...pointers.values()][0];
+        gestureStart = { mode: 'pan', x: p.x, y: p.y, tx: view.tx, ty: view.ty };
+      } else {
+        gestureStart = null;
+        if (currentTreeId) saveView(currentTreeId);
+      }
+    }
+  }
+  viewport.addEventListener('pointerup', endPointer);
+  viewport.addEventListener('pointercancel', endPointer);
+});
+
+/* ================= РЕНДЕР ДРЕВА ================= */
+function render() {
+  const stage = document.getElementById('stage');
+  if (!stage) return;
+  stage.querySelectorAll('.node').forEach(el => el.remove());
+
+  for (const node of nodes.values()) {
+    const el = document.createElement('div');
+    el.className = 'node';
+    el.dataset.id = node.id;
+
+    const photoHtml = node.photo
+      ? `<img src="${node.photo}" alt="фото"><button class="photo-remove has-photo" title="Удалить фото">×</button>`
+      : `<div class="photo-placeholder">${SILHOUETTE_SVG}</div>`;
+
+    el.innerHTML = `
+      <div class="photo-wrap ${node.photo ? 'has-photo' : ''}">${photoHtml}</div>
+      <div class="name">${escapeHtml(node.name)}</div>
+      ${node.role  ? `<div class="role">${escapeHtml(node.role)}</div>` : ''}
+      ${node.years ? `<div class="years">${escapeHtml(node.years)}</div>` : ''}
+      <div class="btns">
+        <button class="plus" title="Добавить родителей">+</button>
+        <button class="edit">Изменить</button>
+      </div>
+    `;
+
+    el.querySelector('.photo-wrap').addEventListener('click', (e) => {
+      if (e.target.classList.contains('photo-remove')) return;
+      pickPhotoFor(node.id);
+    });
+    const rm = el.querySelector('.photo-remove');
+    if (rm) rm.addEventListener('click', (e) => {
+      e.stopPropagation();
+      node.photo = null;
+      render(); saveCurrentTree();
+    });
+    el.querySelector('.plus').addEventListener('click', () => addParents(node.id));
+    el.querySelector('.edit').addEventListener('click', () => openEdit(node.id));
+
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      openContextMenu(node.id, e.clientX, e.clientY);
+    });
+    let longPressTimer = null;
+    el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') return;
+      longPressTimer = setTimeout(() => openContextMenu(node.id, e.clientX, e.clientY), 550);
+    });
+    el.addEventListener('pointerup', () => clearTimeout(longPressTimer));
+    el.addEventListener('pointercancel', () => clearTimeout(longPressTimer));
+    el.addEventListener('pointermove', () => clearTimeout(longPressTimer));
+
+    stage.appendChild(el);
+  }
+
+  layout();
+  positionNodes();
+  drawLines();
+}
+
+/* ================= ФОТО ================= */
+let pendingPhotoNodeId = null;
+function pickPhotoFor(id) {
+  hideHint();
+  pendingPhotoNodeId = id;
+  document.getElementById('file-input').value = '';
+  document.getElementById('file-input').click();
+}
+document.getElementById('file-input').addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  readImage(file, (dataUrl) => {
+    if (!dataUrl) return;
+    if (pendingPhotoNodeId != null) {
+      const node = nodes.get(pendingPhotoNodeId);
+      if (node) {
+        node.photo = dataUrl;
+        pendingPhotoNodeId = null;
+        render(); saveCurrentTree();
+        showStatus('Фото добавлено ✓');
+      }
+    } else if (editingId != null) {
+      modalTempPhoto = dataUrl;
+      updateModalPhotoPreview();
+    }
+  });
+});
+function readImage(file, cb) {
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxSide = 400;
+      let { width, height } = img;
+      if (width > maxSide || height > maxSide) {
+        const k = maxSide / Math.max(width, height);
+        width = Math.round(width * k);
+        height = Math.round(height * k);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      cb(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => cb(null);
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function blobToDataUrl(blob, cb) {
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxSide = 400;
+      let { width, height } = img;
+      if (width > maxSide || height > maxSide) {
+        const k = maxSide / Math.max(width, height);
+        width = Math.round(width * k);
+        height = Math.round(height * k);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      cb(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => cb(null);
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(blob);
+}
+
+function extractImageFromClipboard(clipboardData) {
+  if (!clipboardData) return null;
+  if (clipboardData.items) {
+    for (const item of clipboardData.items) {
+      if (item.type && item.type.indexOf('image/') === 0) return item.getAsFile();
+    }
+  }
+  if (clipboardData.files && clipboardData.files.length) {
+    for (const f of clipboardData.files) {
+      if (f.type && f.type.indexOf('image/') === 0) return f;
+    }
+  }
+  return null;
+}
+
+/* ================= ВСТАВКА ФОТО ================= */
+let selectedNodeId = null;
+let pasteTargetNodeId = null;
+let pendingPasteImage = null;
+
+document.addEventListener('paste', (e) => {
+  const pasteOverlay = document.getElementById('paste-overlay');
+  const modalBg = document.getElementById('modal-bg');
+
+  if (modalBg.classList.contains('show')) {
+    const file = extractImageFromClipboard(e.clipboardData);
+    if (file) {
+      e.preventDefault();
+      blobToDataUrl(file, (dataUrl) => {
+        if (dataUrl) {
+          modalTempPhoto = dataUrl;
+          updateModalPhotoPreview();
+          showStatus('Фото вставлено в окно ✓');
+        }
+      });
+      return;
+    }
+  }
+  if (pasteOverlay.classList.contains('show')) {
+    const file = extractImageFromClipboard(e.clipboardData);
+    if (file) {
+      e.preventDefault();
+      blobToDataUrl(file, (dataUrl) => {
+        if (!dataUrl) return;
+        pendingPasteImage = dataUrl;
+        document.getElementById('paste-area').innerHTML = `<img src="${dataUrl}" alt="вставка">`;
+        showStatus('Фото готово к вставке');
+        if (pasteTargetNodeId != null) {
+          const node = nodes.get(pasteTargetNodeId);
+          if (node) {
+            node.photo = dataUrl;
+            render(); saveCurrentTree();
+            closePasteOverlay();
+            showStatus('Фото вставлено ✓');
+          }
+        }
+      });
+      return;
+    }
+  }
+  if (selectedNodeId != null) {
+    const file = extractImageFromClipboard(e.clipboardData);
+    if (file) {
+      e.preventDefault();
+      blobToDataUrl(file, (dataUrl) => {
+        if (!dataUrl) return;
+        const node = nodes.get(selectedNodeId);
+        if (node) {
+          node.photo = dataUrl;
+          render(); saveCurrentTree();
+          showStatus('Фото вставлено ✓');
+        }
+        selectedNodeId = null;
+      });
+      return;
+    }
+  }
+});
+
+/* ================= КОНТЕКСТНОЕ МЕНЮ ================= */
+const ctxMenu = document.getElementById('ctx-menu');
+let ctxNodeId = null;
+
+function openContextMenu(nodeId, x, y) {
+  ctxNodeId = nodeId;
+  selectedNodeId = nodeId;
+  const hint = document.getElementById('ctx-hint');
+  if (navigator.clipboard && navigator.clipboard.read) {
+    hint.textContent = 'Ctrl+V тоже работает';
+  } else {
+    hint.textContent = 'Нажмите кнопку — откроется окно вставки';
+  }
+  ctxMenu.classList.add('show');
+  ctxMenu.style.left = '0px';
+  ctxMenu.style.top = '0px';
+  const rect = ctxMenu.getBoundingClientRect();
+  let px = x, py = y;
+  if (px + rect.width > window.innerWidth - 8) px = window.innerWidth - rect.width - 8;
+  if (py + rect.height > window.innerHeight - 8) py = window.innerHeight - rect.height - 8;
+  if (px < 8) px = 8;
+  if (py < 8) py = 8;
+  ctxMenu.style.left = px + 'px';
+  ctxMenu.style.top = py + 'px';
+}
+function closeContextMenu() { ctxMenu.classList.remove('show'); }
+ctxMenu.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const action = btn.dataset.action;
+  const id = ctxNodeId;
+  closeContextMenu();
+  if (id == null) return;
+  if (action === 'pick') pickPhotoFor(id);
+  else if (action === 'paste') tryPasteFromClipboard(id);
+});
+document.addEventListener('mousedown', (e) => {
+  if (!ctxMenu.contains(e.target)) closeContextMenu();
+});
+document.addEventListener('scroll', closeContextMenu, true);
+window.addEventListener('blur', closeContextMenu);
+
+async function tryPasteFromClipboard(nodeId) {
+  if (navigator.clipboard && navigator.clipboard.read) {
+    try {
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        const imageType = item.types.find(t => t.startsWith('image/'));
+        if (imageType) {
+          const blob = await item.getType(imageType);
+          blobToDataUrl(blob, (dataUrl) => {
+            if (!dataUrl) return;
+            const node = nodes.get(nodeId);
+            if (node) {
+              node.photo = dataUrl;
+              render(); saveCurrentTree();
+              showStatus('Фото вставлено ✓');
+            }
+          });
+          return;
+        }
+      }
+      showStatus('В буфере нет фото. Используйте Ctrl+V или выберите файл.');
+      openPasteOverlay(nodeId);
+    } catch (err) {
+      openPasteOverlay(nodeId);
+    }
+  } else {
+    openPasteOverlay(nodeId);
+  }
+}
+
+/* ================= ОВЕРЛЕЙ ВСТАВКИ ================= */
+const pasteOverlay = document.getElementById('paste-overlay');
+const pasteArea = document.getElementById('paste-area');
+
+function openPasteOverlay(nodeId) {
+  pasteTargetNodeId = nodeId;
+  pendingPasteImage = null;
+  pasteArea.innerHTML = 'Нажмите сюда и вставьте фото (Ctrl+V)';
+  pasteOverlay.classList.add('show');
+  setTimeout(() => pasteArea.focus(), 50);
+}
+function closePasteOverlay() {
+  pasteOverlay.classList.remove('show');
+  pasteTargetNodeId = null;
+  pendingPasteImage = null;
+}
+document.getElementById('btn-paste-cancel').addEventListener('click', closePasteOverlay);
+pasteOverlay.addEventListener('click', (e) => {
+  if (e.target === pasteOverlay) closePasteOverlay();
+});
+pasteArea.addEventListener('paste', (e) => {
+  const file = extractImageFromClipboard(e.clipboardData);
+  if (!file) return;
+  e.preventDefault();
+  blobToDataUrl(file, (dataUrl) => {
+    if (!dataUrl) return;
+    pendingPasteImage = dataUrl;
+    pasteArea.innerHTML = `<img src="${dataUrl}" alt="вставка">`;
+    showStatus('Фото готово к вставке');
+    if (pasteTargetNodeId != null) {
+      const node = nodes.get(pasteTargetNodeId);
+      if (node) {
+        node.photo = dataUrl;
+        render(); saveCurrentTree();
+        closePasteOverlay();
+        showStatus('Фото вставлено ✓');
+      }
+    }
+  });
+});
+
+document.getElementById('btn-paste-photo').addEventListener('click', async () => {
+  if (navigator.clipboard && navigator.clipboard.read) {
+    try {
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        const imageType = item.types.find(t => t.startsWith('image/'));
+        if (imageType) {
+          const blob = await item.getType(imageType);
+          blobToDataUrl(blob, (dataUrl) => {
+            if (dataUrl) {
+              modalTempPhoto = dataUrl;
+              updateModalPhotoPreview();
+              showStatus('Фото вставлено ✓');
+            }
+          });
+          return;
+        }
+      }
+      showStatus('В буфере нет фото. Нажмите Ctrl+V.');
+    } catch (err) {
+      showStatus('Нет доступа к буферу. Нажмите Ctrl+V.');
+    }
+  } else {
+    showStatus('Нажмите Ctrl+V, чтобы вставить фото.');
+  }
+});
+
+/* ================= РОДИТЕЛИ ================= */
+function addParents(id) {
+  hideHint();
+  const node = nodes.get(id);
+  if (!node) return;
+  if (node.parents.length >= 2) {
+    alert('У этой ячейки уже есть два родителя.');
+    return;
+  }
+  const toAdd = 2 - node.parents.length;
+  for (let i = 0; i < toAdd; i++) {
+    const idx = node.parents.length;
+    const p = {
+      id: nextId++,
+      name: idx === 0 ? 'Родитель 1' : 'Родитель 2',
+      role: 'отец/мать',
+      years: '',
+      photo: null,
+      x: null, y: null,
+      parents: []
+    };
+    nodes.set(p.id, p);
+    node.parents.push(p.id);
+  }
+  render(); saveCurrentTree();
+}
+
+/* ================= РЕДАКТИРОВАНИЕ ================= */
+let editingId = null;
+let modalTempPhoto = null;
+const modalBg = document.getElementById('modal-bg');
+const inpName = document.getElementById('inp-name');
+const inpRole = document.getElementById('inp-role');
+const inpYears = document.getElementById('inp-years');
+const modalPhotoPreview = document.getElementById('modal-photo-preview');
+
+function openEdit(id) {
+  hideHint();
+  selectedNodeId = id;
+  const node = nodes.get(id);
+  if (!node) return;
+  editingId = id;
+  modalTempPhoto = node.photo || null;
+  inpName.value = node.name === 'Без имени' ? '' : node.name;
+  inpRole.value = node.role;
+  inpYears.value = node.years;
+  updateModalPhotoPreview();
+  modalBg.classList.add('show');
+  setTimeout(() => inpName.focus(), 50);
+}
+function updateModalPhotoPreview() {
+  modalPhotoPreview.innerHTML = modalTempPhoto
+    ? `<img src="${modalTempPhoto}" alt="фото">`
+    : SILHOUETTE_SVG;
+}
+document.getElementById('btn-pick-photo').addEventListener('click', () => {
+  pendingPhotoNodeId = null;
+  document.getElementById('file-input').value = '';
+  document.getElementById('file-input').click();
+});
+document.getElementById('btn-clear-photo').addEventListener('click', () => {
+  modalTempPhoto = null;
+  updateModalPhotoPreview();
+});
+document.getElementById('btn-cancel').addEventListener('click', () => {
+  modalBg.classList.remove('show');
+  editingId = null; modalTempPhoto = null;
+});
+document.getElementById('btn-save').addEventListener('click', () => {
+  if (editingId == null) return;
+  const node = nodes.get(editingId);
+  node.name = inpName.value.trim() || 'Без имени';
+  node.role = inpRole.value.trim();
+  node.years = inpYears.value.trim();
+  node.photo = modalTempPhoto;
+  modalBg.classList.remove('show');
+  editingId = null; modalTempPhoto = null;
+  render(); saveCurrentTree();
+});
+modalBg.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+    if (!e.ctrlKey && !e.metaKey) document.getElementById('btn-save').click();
+  }
+  if (e.key === 'Escape') document.getElementById('btn-cancel').click();
+});
+
+/* ================= LAYOUT ================= */
+function layout() {
+  for (const n of nodes.values()) { n.x = null; n.y = null; }
+  if (!root) return;
+
+  const depth = new Map();
+  const queue = [root.id];
+  depth.set(root.id, 0);
+  while (queue.length) {
+    const id = queue.shift();
+    const n = nodes.get(id);
+    if (!n) continue;
+    for (const pid of n.parents) {
+      if (!depth.has(pid)) {
+        depth.set(pid, depth.get(id) + 1);
+        queue.push(pid);
+      }
+    }
+  }
+
+  const subtreeW = new Map();
+  function calcWidth(id) {
+    if (subtreeW.has(id)) return subtreeW.get(id);
+    const n = nodes.get(id);
+    if (!n) return 0;
+    let w;
+    if (n.parents.length === 0) w = 1;
+    else if (n.parents.length === 1) w = calcWidth(n.parents[0]);
+    else w = calcWidth(n.parents[0]) + calcWidth(n.parents[1]);
+    subtreeW.set(id, w);
+    return w;
+  }
+  calcWidth(root.id);
+
+  const slotX = new Map();
+  function place(id, leftSlot) {
+    const n = nodes.get(id);
+    if (!n) return;
+    const w = subtreeW.get(id);
+    if (n.parents.length === 0) {
+      slotX.set(id, leftSlot + w / 2);
+    } else if (n.parents.length === 1) {
+      place(n.parents[0], leftSlot);
+      slotX.set(id, slotX.get(n.parents[0]));
+    } else {
+      const w1 = subtreeW.get(n.parents[0]);
+      place(n.parents[0], leftSlot);
+      place(n.parents[1], leftSlot + w1);
+      slotX.set(id, (slotX.get(n.parents[0]) + slotX.get(n.parents[1])) / 2);
+    }
+  }
+  place(root.id, 0);
+
+  const maxDepth = Math.max(...depth.values());
+  const colWidth = NODE_W + GAP_X;
+  const offsetX = 40 + NODE_W / 2;
+  const stepY = NODE_H_BASE + PHOTO_H + GAP_Y;
+
+  for (const n of nodes.values()) {
+    const d = depth.get(n.id) || 0;
+    n._depth = d;
+    n.x = offsetX + ((slotX.get(n.id) || 0.5) - 0.5) * colWidth;
+    n.y = 40 + (maxDepth - d) * stepY;
+  }
+}
+
+function positionNodes() {
+  const stage = document.getElementById('stage');
+  if (!stage) return;
+  for (const node of nodes.values()) {
+    const el = stage.querySelector(`.node[data-id="${node.id}"]`);
+    if (!el) continue;
+    el.style.left = (node.x - NODE_W / 2) + 'px';
+    el.style.top = node.y + 'px';
+  }
+}
+
+function drawLines() {
+  const svg = document.getElementById('lines');
+  if (!svg) return;
+  svg.innerHTML = '';
+  let maxY = 0, maxX = 0;
+  for (const n of nodes.values()) {
+    maxY = Math.max(maxY, n.y + NODE_H_BASE + PHOTO_H + 60);
+    maxX = Math.max(maxX, n.x + NODE_W / 2 + 60);
+  }
+  svg.style.width = maxX + 'px';
+  svg.style.height = maxY + 'px';
+
+  const paths = [];
+  for (const node of nodes.values()) {
+    for (const pid of node.parents) {
+      const parent = nodes.get(pid);
+      if (!parent) continue;
+      const x1 = node.x, y1 = node.y;
+      const x2 = parent.x, y2 = parent.y + NODE_H_BASE + PHOTO_H;
+      const midY = (y1 + y2) / 2;
+      paths.push(`M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`);
+    }
+  }
+  svg.innerHTML = paths.map(d => `<path d="${d}"/>`).join('');
+}
+
+/* ================= ЭКСПОРТ/ИМПОРТ ТЕКУЩЕГО ДРЕВА ================= */
+document.getElementById('btn-export').addEventListener('click', () => {
+  if (!currentTreeId) return;
+  const data = serializeTree();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `tree-${currentTreeName.replace(/[^\wа-яА-Я-]+/g, '_')}-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showStatus('Файл сохранён');
+});
+document.getElementById('btn-import').addEventListener('click', () => {
+  document.getElementById('import-input').value = '';
+  document.getElementById('import-input').click();
+});
+document.getElementById('import-input').addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!data.nodes || !Array.isArray(data.nodes)) throw new Error('Нет массива nodes');
+      loadTreeData(data);
+      render();
+      fitToView();
+      saveCurrentTree();
+      showStatus('Импорт выполнен ✓');
+    } catch (err) {
+      alert('Не удалось прочитать файл: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+});
+
+/* ================= АВТОСОХРАНЕНИЕ ================= */
+window.addEventListener('beforeunload', () => {
+  if (currentUser && currentTreeId) {
+    saveCurrentTree();
+    saveView(currentTreeId);
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && currentUser && currentTreeId) {
+    saveCurrentTree();
+    saveView(currentTreeId);
+  }
+});
+
+/* ================= СТАРТ ================= */
+window.addEventListener('load', () => {
+  const users = getUsers();
+  const session = getSession();
+  if (session && session.login && users[session.login]) {
+    // восстанавливаем сессию
+    loginAs(session.login, true);
+  } else {
+    showScreen('screen-auth');
+    setAuthMode('login');
+    document.getElementById('auth-login').focus();
+  }
+});
+</script>
+</body>
+</html>
